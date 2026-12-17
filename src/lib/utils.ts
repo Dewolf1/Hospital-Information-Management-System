@@ -43,3 +43,22 @@ export function isPastDate(dateStr: string, now: Date = new Date()): boolean {
   return target.getTime() < today.getTime();
 }
 
+/**
+ * Calculates age in whole years from a YYYY-MM-DD date of birth string.
+ * Returns null if the input is invalid or in the future.
+ */
+export function calculateAgeFromDob(
+  dobStr: string,
+  now: Date = new Date()
+): number | null {
+  if (!dobStr) return null;
+  const dob = new Date(`${dobStr}T00:00:00`);
+  if (Number.isNaN(dob.getTime())) return null;
+  let age = now.getFullYear() - dob.getFullYear();
+  const monthDiff = now.getMonth() - dob.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < dob.getDate())) {
+    age -= 1;
+  }
+  return age >= 0 ? age : null;
+}
+

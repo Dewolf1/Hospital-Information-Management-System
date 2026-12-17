@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { cn, formatCurrency, formatDate, isPastDate } from "../utils";
+import {
+  calculateAgeFromDob,
+  cn,
+  formatCurrency,
+  formatDate,
+  isPastDate,
+} from "../utils";
 
 describe("shared utilities", () => {
   it("merges Tailwind classes cleanly with cn", () => {
@@ -21,6 +27,13 @@ describe("shared utilities", () => {
     expect(isPastDate("2026-12-16", ref)).toBe(true);
     expect(isPastDate("2026-12-17", ref)).toBe(false);
     expect(isPastDate("2026-12-18", ref)).toBe(false);
+  });
+
+  it("calculates age from DOB accurately", () => {
+    const ref = new Date("2026-12-17T12:00:00");
+    expect(calculateAgeFromDob("1995-01-15", ref)).toBe(31);
+    expect(calculateAgeFromDob("1995-12-25", ref)).toBe(30);
+    expect(calculateAgeFromDob("2030-01-01", ref)).toBeNull();
   });
 });
 
