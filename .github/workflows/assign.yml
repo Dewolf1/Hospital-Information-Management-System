@@ -1,0 +1,55 @@
+name: Issue /assign & /unassign Commands
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+jobs:
+  handle-assign-command:
+    if: ${{ !github.event.issue.pull_request && (startsWith(github.event.comment.body, '/assign') || startsWith(github.event.comment.body, '/unassign')) }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Process /assign or /unassign command
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = context.payload.comment.body.trim();
+            const commenter = context.payload.comment.user.login;
+            const issueNumber = context.issue.number;
+            const { owner, repo } = context.repo;
+
+            if (body.startsWith("/assign")) {
+              const match = body.match(/^\/assign\s+@([a-zA-Z0-9-]+)/);
+              const targetUser = match ? match[1] : commenter;
+
+              await github.rest.issues.addAssignees({
+                owner,
+                repo,
+                issue_number: issueNumber,
+                assignees: [targetUser],
+              });
+
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issueNumber,
+                body: `Assigned @${targetUser} to this issue. Happy coding! 🚀`,
+              });
+            } else if (body.startsWith("/unassign")) {
+              await github.rest.issues.removeAssignees({
+                owner,
+                repo,
+                issue_number: issueNumber,
+                assignees: [commenter],
+              });
+
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issueNumber,
+                body: `Unassigned @${commenter} from this issue.`,
+              });
+            }

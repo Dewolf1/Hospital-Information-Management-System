@@ -1,0 +1,34 @@
+name: ✨ Enhancement
+description: Propose a new feature or improvement for CareFlow HIMS
+title: "[Enhancement]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature / Enhancement Summary
+      description: What would you like to add or improve?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: Bullet list of requirements for this enhancement to be considered complete.
+      placeholder: |
+        - [ ] API endpoint updated
+        - [ ] UI component added
+        - [ ] Unit tests passing
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Target Role(s)
+      multiple: true
+      options:
+        - ADMIN
+        - RECEPTION
+        - DOCTOR
+        - NURSE
+        - BILLING

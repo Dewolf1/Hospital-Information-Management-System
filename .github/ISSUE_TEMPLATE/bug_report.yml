@@ -1,0 +1,49 @@
+name: 🐛 Bug Report
+description: Report a bug or unexpected behavior in CareFlow HIMS
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Comment `/assign` on an open issue to claim it.
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: A clear and concise description of what the bug is.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Log in as '...'
+        2. Go to '...'
+        3. Click on '...'
+        4. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What you expected to happen instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: module
+    attributes:
+      label: Affected Module
+      options:
+        - Authentication & RBAC
+        - Patients & UHID
+        - Appointments (OPD)
+        - Consultations
+        - IPD Admissions & Beds
+        - Billing & Payments
+        - Discharge
+        - Dashboard
+    validations:
+      required: true
