@@ -1,0 +1,224 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("RECEPTION") // ADMIN, RECEPTION, DOCTOR, NURSE, BILLING
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  doctorProfile Doctor?
+  payments      Payment[]
+  overrides     Discharge[] @relation("DischargeOverrideBy")
+  auditLogs     AuditLog[]
+}
+
+model Patient {
+  id                    String   @id @default(cuid())
+  uhid                  String   @unique
+  fullName              String
+  age                   Int
+  dob                   String?
+  gender                String   // Male, Female, Other
+  phone                 String
+  email                 String?
+  address               String
+  bloodGroup            String?
+  emergencyContactName  String
+  emergencyContactPhone String
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  appointments  Appointment[]
+  consultations Consultation[]
+  admissions    Admission[]
+  bills         Bill[]
+  discharges    Discharge[]
+}
+
+model Doctor {
+  id              String   @id @default(cuid())
+  userId          String?  @unique
+  name            String
+  department      String
+  speciality      String
+  phone           String
+  consultationFee Float    @default(500)
+  availability    String   @default("Mon-Sat, 09:00 AM - 05:00 PM")
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user          User?          @relation(fields: [userId], references: [id])
+  appointments  Appointment[]
+  consultations Consultation[]
+  admissions    Admission[]
+}
+
+model Appointment {
+  id         String   @id @default(cuid())
+  patientId  String
+  doctorId   String
+  department String
+  dateTime   DateTime
+  slot       String
+  reason     String
+  status     String   @default("BOOKED") // BOOKED, CONFIRMED, CHECKED_IN, COMPLETED, CANCELLED
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  patient      Patient       @relation(fields: [patientId], references: [id])
+  doctor       Doctor        @relation(fields: [doctorId], references: [id])
+  consultation Consultation?
+
+  @@index([doctorId, dateTime])
+}
+
+model Consultation {
+  id            String   @id @default(cuid())
+  appointmentId String   @unique
+  patientId     String
+  doctorId      String
+  symptoms      String
+  diagnosis     String
+  notes         String
+  advice        String
+  prescription  String   @default("[]") // JSON array of { medicine, dosage, frequency, duration }
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+  patient     Patient     @relation(fields: [patientId], references: [id])
+  doctor      Doctor      @relation(fields: [doctorId], references: [id])
+}
+
+model Ward {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  type      String   // GENERAL, SEMI_PRIVATE, PRIVATE, ICU
+  dailyRate Float
+  createdAt DateTime @default(now())
+
+  beds Bed[]
+}
+
+model Bed {
+  id        String   @id @default(cuid())
+  wardId    String
+  bedNumber String   @unique
+  status    String   @default("AVAILABLE") // AVAILABLE, OCCUPIED, CLEANING, MAINTENANCE
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ward       Ward        @relation(fields: [wardId], references: [id])
+  admissions Admission[]
+}
+
+model Admission {
+  id          String   @id @default(cuid())
+  patientId   String
+  doctorId    String
+  bedId       String
+  department  String
+  reason      String
+  admissionAt DateTime @default(now())
+  status      String   @default("ADMITTED") // ADMITTED, DISCHARGED
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  patient   Patient    @relation(fields: [patientId], references: [id])
+  doctor    Doctor     @relation(fields: [doctorId], references: [id])
+  bed       Bed        @relation(fields: [bedId], references: [id])
+  bills     Bill[]
+  discharge Discharge?
+}
+
+model Bill {
+  id            String   @id @default(cuid())
+  billNumber    String   @unique
+  patientId     String
+  admissionId   String?
+  subtotal      Float    @default(0)
+  discount      Float    @default(0)
+  taxRate       Float    @default(5) // percentage e.g. 5%
+  taxAmount     Float    @default(0)
+  grandTotal    Float    @default(0)
+  paidAmount    Float    @default(0)
+  balance       Float    @default(0)
+  paymentStatus String   @default("UNPAID") // UNPAID, PARTIALLY_PAID, PAID
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  patient   Patient    @relation(fields: [patientId], references: [id])
+  admission Admission? @relation(fields: [admissionId], references: [id])
+  items     BillItem[]
+  payments  Payment[]
+}
+
+model BillItem {
+  id          String   @id @default(cuid())
+  billId      String
+  category    String   // CONSULTATION, ROOM_BED, PROCEDURE, LAB, PHARMACY, OTHER
+  description String
+  quantity    Int      @default(1)
+  unitPrice   Float
+  total       Float
+  createdAt   DateTime @default(now())
+
+  bill Bill @relation(fields: [billId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id           String   @id @default(cuid())
+  billId       String
+  amount       Float
+  mode         String   // CASH, CARD, UPI, BANK_TRANSFER, INSURANCE
+  reference    String?
+  paidAt       DateTime @default(now())
+  recordedById String
+
+  bill       Bill @relation(fields: [billId], references: [id])
+  recordedBy User @relation(fields: [recordedById], references: [id])
+}
+
+model Discharge {
+  id             String   @id @default(cuid())
+  admissionId    String   @unique
+  patientId      String
+  dischargeAt    DateTime @default(now())
+  diagnosis      String
+  summary        String
+  advice         String
+  followUpDate   String?
+  finalStatus    String   @default("COMPLETED") // COMPLETED, ADMIN_OVERRIDE
+  overrideReason String?
+  overrideById   String?
+  createdAt      DateTime @default(now())
+
+  admission  Admission @relation(fields: [admissionId], references: [id])
+  patient    Patient   @relation(fields: [patientId], references: [id])
+  overrideBy User?     @relation("DischargeOverrideBy", fields: [overrideById], references: [id])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  entity    String
+  entityId  String
+  details   String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
