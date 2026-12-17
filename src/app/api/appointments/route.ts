@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/rbac";
+import { isPastDate } from "@/lib/utils";
 
 const appointmentSchema = z.object({
   patientId: z.string().min(1, "Patient is required"),
@@ -74,6 +75,13 @@ export async function POST(req: NextRequest) {
     }
 
     const { patientId, doctorId, department, date, slot, reason } = parsed.data;
+    if (isPastDate(date)) {
+      return NextResponse.json(
+        { error: "Cannot book an appointment in the past. Please choose today or a future date." },
+        { status: 400 }
+      );
+    }
+
     const dateTime = parseSlotDateTime(date, slot);
     if (Number.isNaN(dateTime.getTime())) {
       return NextResponse.json({ error: "Invalid date or slot" }, { status: 400 });

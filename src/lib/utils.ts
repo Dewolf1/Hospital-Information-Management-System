@@ -32,3 +32,14 @@ export function formatDate(date: string | Date): string {
   });
 }
 
+/**
+ * Returns true if a YYYY-MM-DD date string is strictly before today's local date.
+ */
+export function isPastDate(dateStr: string, now: Date = new Date()): boolean {
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const target = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(target.getTime())) return false;
+  return target.getTime() < today.getTime();
+}
+
