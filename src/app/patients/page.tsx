@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react"; // Changed
 import Link from "next/link";
 import { Plus, Search, UserPlus, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -22,6 +22,7 @@ export default function PatientsPage() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null); // Changed
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -55,6 +56,36 @@ export default function PatientsPage() {
     fetchPatients();
   }, []);
 
+  // Changed
+  useEffect(() => {
+  function handleKeyDown(event: KeyboardEvent) {
+    if (event.key !== "/") return;
+
+    // Don't trigger while typing in another input
+    const target = event.target;
+
+    if (
+      target instanceof HTMLElement &&
+      (target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    searchInputRef.current?.focus();
+  }
+
+  window.addEventListener("keydown", handleKeyDown);
+
+  return () => {
+    window.removeEventListener("keydown", handleKeyDown);
+  };
+}, []);
+
+// End 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -121,16 +152,19 @@ export default function PatientsPage() {
           >
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  if (e.target.value === "") fetchPatients("");
-                }}
-                placeholder="Search by name, UHID, or phone..."
-                className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-teal-600 focus:outline-none"
-              />
+           
+<input
+  ref={searchInputRef}
+  type="text"
+  value={query}
+  onChange={(e) => {
+    setQuery(e.target.value);
+    if (e.target.value === "") fetchPatients("");
+  }}
+  placeholder="Search by name, UHID, or phone..."
+  className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-teal-600 focus:outline-none"
+/>
+
             </div>
             <button
               type="submit"

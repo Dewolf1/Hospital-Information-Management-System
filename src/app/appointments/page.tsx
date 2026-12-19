@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarPlus, Search, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -54,6 +54,7 @@ export default function AppointmentsPage() {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("");
   const [query, setQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [showModal, setShowModal] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -101,9 +102,32 @@ export default function AppointmentsPage() {
     }
   }
 
-  useEffect(() => {
-    loadAll();
-  }, [statusFilter]);
+ useEffect(() => {
+  loadAll();
+}, [statusFilter]);
+
+useEffect(() => {
+  function handleKeyDown(e: KeyboardEvent) {
+    if (
+      e.key === "/" &&
+      !(e.target instanceof HTMLInputElement) &&
+      !(e.target instanceof HTMLTextAreaElement) &&
+      !(e.target instanceof HTMLSelectElement) &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey
+    ) {
+      e.preventDefault();
+      searchInputRef.current?.focus();
+    }
+  }
+
+  window.addEventListener("keydown", handleKeyDown);
+
+  return () => {
+    window.removeEventListener("keydown", handleKeyDown);
+  };
+}, []);
 
   async function handleBook(e: React.FormEvent) {
     e.preventDefault();
@@ -157,6 +181,7 @@ export default function AppointmentsPage() {
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
               <input
+                ref={searchInputRef}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
